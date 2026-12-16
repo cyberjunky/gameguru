@@ -13,3 +13,6 @@ TestResults/
 # Never commit signing keys or certificates
 *.pfx
 *.cer
+
+# Notes about the development PC, not for the repository
+HANDOVER.md
