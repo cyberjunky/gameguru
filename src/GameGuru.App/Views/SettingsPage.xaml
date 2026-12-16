@@ -1,0 +1,112 @@
+<Page x:Class="GameGuru.App.Views.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer>
+    <Grid>
+      <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+        <TextBlock Text="Settings" Style="{StaticResource PageHeaderStyle}" />
+
+        <TextBlock Text="Game" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="12">
+            <TextBox x:Name="GameExe" Header="Game executable" Width="280" HorizontalAlignment="Left" LostFocus="OnTextChanged" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="The process GameGuru watches for: gaming mode, frame times and the priority boost follow it." />
+            <TextBox x:Name="PingTarget" Header="Ping target" Width="280" HorizontalAlignment="Left" LostFocus="OnTextChanged" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="Used for latency, jitter and packet loss on the Live monitor." />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Measuring" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="12">
+            <ToggleSwitch x:Name="AutoFrames" Header="Capture frame times automatically" Toggled="OnChanged" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="Measures every frame of the game through Windows events. Anti-cheat safe: the game itself is never touched." />
+            <ToggleSwitch x:Name="Sensors" Header="Read hardware sensors" Toggled="OnChanged" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="CPU temperature, fans and NVIDIA statistics (fills the Graphics card tiles). Off is low-impact mode: polling sensors can itself cause regular hitches on Threadripper and Ryzen." />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Startup" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="12">
+            <ToggleSwitch x:Name="AutoStart" Header="Start with Windows" Toggled="OnAutoStartToggled" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="Starts in the notification area with administrator rights, without a Windows prompt, and watches for the game. Uses almost no resources there." />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Updates" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="12">
+            <ToggleSwitch x:Name="UpdatesSwitch" Header="Check for updates every day" Toggled="OnChanged" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,-6,0,0"
+                       Text="Asks GitHub for the latest version while the app is open, and tells you on the Live monitor. Nothing is installed without asking." />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="OnCheckUpdates" />
+              <TextBlock x:Name="UpdatesText" Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" />
+              <ProgressRing x:Name="UpdatesBusy" IsActive="False" Width="20" Height="20" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Data" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="8">
+            <TextBlock x:Name="DataFolder" Style="{StaticResource SecondaryTextStyle}" IsTextSelectionEnabled="True" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Click="OnOpenData">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE838;" FontSize="14" />
+                  <TextBlock Text="Open data folder" />
+                </StackPanel>
+              </Button>
+              <Button Content="Edit settings.json" Click="OnEditSettings" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="About" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}">
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Image Source="ms-appx:///Assets/AppIcon.png" Width="48" Height="48" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="GameGuru" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <TextBlock x:Name="VersionText" Style="{StaticResource SecondaryTextStyle}" IsTextSelectionEnabled="True" />
+              <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="Finds what makes games stutter, switches Windows to gaming mode while you play and tunes Battlefield 6. It only uses the internet to ping, and to look for updates when you ask." />
+              <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="Copyright © 2026 cyberjunky · MIT License" Margin="0,8,0,0" />
+              <StackPanel Orientation="Horizontal" Spacing="16">
+                <HyperlinkButton Content="Release notes" Click="OnShowReleaseNotes" Padding="0" />
+                <HyperlinkButton Content="License" Click="OnShowLicense" Padding="0" />
+                <HyperlinkButton Content="Source code" NavigateUri="https://github.com/cyberjunky/gameguru" Padding="0" />
+              </StackPanel>
+              <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,8,0,0"
+                         Text="GameGuru is free. If it made your games smoother, consider supporting its development:" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Click="OnDonatePayPal">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xEB51;" FontSize="14" />
+                    <TextBlock Text="Donate via PayPal" />
+                  </StackPanel>
+                </Button>
+                <Button Click="OnSponsorGitHub">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE734;" FontSize="14" />
+                    <TextBlock Text="Sponsor on GitHub" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>

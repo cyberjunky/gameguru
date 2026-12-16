@@ -1,0 +1,194 @@
+using GameGuru.App.Services;
+using GameGuru.App.Views;
+using GameGuru.Core.Config;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Navigation;
+using Windows.Graphics;
+
+namespace GameGuru.App;
+
+public sealed partial class MainWindow : Window
+{
+    /// <summary>Every page of the menu, by its tag.</summary>
+    private static readonly Dictionary<string, Type> Pages = new()
+    {
+        ["monitor"] = typeof(MonitorPage),
+        ["hogs"] = typeof(ProcessesPage),
+        ["recorder"] = typeof(RecorderPage),
+        ["gaming"] = typeof(GamingModePage),
+        ["bf6"] = typeof(Bf6Page),
+        ["check"] = typeof(CheckPage),
+        ["events"] = typeof(EventsPage),
+        ["settings"] = typeof(SettingsPage),
+    };
+
+    private string _current = "";
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        AppWindow.SetIcon(App.IconPath);
+        SetInitialSize();
+        Navigate(Program.StartPage is { } page && Pages.ContainsKey(page) ? page : "monitor");
+    }
+
+    public void Navigate(string tag)
+    {
+        if (_current == tag && ContentFrame.CurrentSourcePageType == Pages[tag]) return;
+        ContentFrame.Navigate(Pages[tag], null, new EntranceNavigationTransitionInfo());
+    }
+
+    private void OnNavigationItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args) =>
+        Navigate(args.IsSettingsInvoked ? "settings" : (string)args.InvokedItemContainer.Tag);
+
+    private void OnFrameNavigated(object sender, NavigationEventArgs e)
+    {
+        if (GlobalInfo.Severity == InfoBarSeverity.Success) GlobalInfo.IsOpen = false;   // about the previous page
+        _current = Pages.First(p => p.Value == e.SourcePageType).Key;
+        Nav.SelectedItem = _current == "settings" ? Nav.SettingsItem
+            : Nav.MenuItems.OfType<NavigationViewItem>().First(i => (string)i.Tag == _current);
+    }
+
+    private void OnPaneToggleRequested(TitleBar sender, object args) => Nav.IsPaneOpen = !Nav.IsPaneOpen;
+
+    public void ShowInfo(InfoBarSeverity severity, string title, string message)
+    {
+        GlobalInfo.Severity = severity;
+        GlobalInfo.Title = title;
+        GlobalInfo.Message = message;
+        GlobalInfo.IsOpen = true;
+    }
+
+    public void ShowError(string title, string message) => ShowInfo(InfoBarSeverity.Error, title, message);
+
+    public void BringToFront()
+    {
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
+        Native.User32.SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+    }
+
+    // ------------------------------------------------------------ size and position
+
+    private RectInt32 _normalBounds;
+    private bool _startMaximized;
+
+    /// <summary>
+    /// Restores the remembered placement, or uses the design size. AppWindow sizes are physical
+    /// pixels: the design size (effective pixels) is scaled by the window's DPI, and every
+    /// placement is kept within the work area of a monitor that is present now.
+    /// </summary>
+    private void SetInitialSize()
+    {
+        double scale = Native.User32.GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        if (scale <= 0) scale = 1;
+        if (AppWindow.Presenter is OverlappedPresenter p)
+        {
+            p.PreferredMinimumWidth = (int)(900 * scale);
+            p.PreferredMinimumHeight = (int)(600 * scale);
+        }
+
+        if (WindowPlacement.Load() is { } saved)
+        {
+            // The monitor may have been removed or rearranged: use the nearest one and clamp to it.
+            var area = DisplayArea.GetFromRect(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height), DisplayAreaFallback.Nearest).WorkArea;
+            int w = Math.Min(saved.Width, area.Width), h = Math.Min(saved.Height, area.Height);
+            int x = Math.Clamp(saved.X, area.X, area.X + area.Width - w);
+            int y = Math.Clamp(saved.Y, area.Y, area.Y + area.Height - h);
+            AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
+            _startMaximized = saved.Maximized;
+        }
+        else
+        {
+            var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+            int w = Math.Min((int)(1380 * scale), (int)(area.Width * 0.92)), h = Math.Min((int)(900 * scale), (int)(area.Height * 0.92));
+            AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+        }
+        _normalBounds = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+
+        // Track the restored bounds, so a maximized window still remembers where it goes back to.
+        AppWindow.Changed += (sender, args) =>
+        {
+            if ((args.DidPositionChange || args.DidSizeChange) && sender.IsVisible
+                && sender.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
+                _normalBounds = new RectInt32(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
+        };
+    }
+
+    /// <summary>Called once after the window is first shown.</summary>
+    public void ApplyStartupState()
+    {
+        if (!_startMaximized) return;
+        // The first activation applies the normal show state; maximize after it has been processed.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => (AppWindow.Presenter as OverlappedPresenter)?.Maximize());
+    }
+
+    public void SavePlacement() =>
+        WindowPlacement.Save(new WindowPlacementData(_normalBounds.X, _normalBounds.Y, _normalBounds.Width, _normalBounds.Height,
+            AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized }));
+
+    // ------------------------------------------------------------ donation prompt
+
+    public const string PayPalPage = "https://www.paypal.me/cyberjunkynl/", SponsorPage = "https://github.com/sponsors/cyberjunky";
+    private static readonly TimeSpan DonateWaitAfterOpen = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan DonateRetry = TimeSpan.FromSeconds(5);
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _donateTimer;
+
+    /// <summary>
+    /// Asks <see cref="DonatePrompt"/> 20 s after the window opens and shows the card when it says so, but not
+    /// while the window is minimized, a dialog is open, a game runs or gaming mode is changing things: then it tries again every 5 s.
+    /// </summary>
+    public void ScheduleDonatePrompt()
+    {
+        if (_donateTimer is not null || DonateCard.Visibility == Visibility.Visible) return;
+        bool? due = null;
+        _donateTimer = DispatcherQueue.CreateTimer();
+        _donateTimer.IsRepeating = false;
+        _donateTimer.Interval = DonateWaitAfterOpen;
+        _donateTimer.Tick += async (timer, _) =>
+        {
+            due ??= await Task.Run(() => App.Current.Donate.ShouldShow());
+            if (due != true) { _donateTimer = null; return; }
+
+            bool minimized = AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+            bool dialogOpen = Content.XamlRoot is { } root
+                && Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Any(p => p.Child is ContentDialog);
+            var engine = App.Current.Engine;
+            if (minimized || dialogOpen || engine.Busy || engine.GamePid is not null || !AppWindow.IsVisible)
+            {
+                timer.Interval = DonateRetry;
+                timer.Start();
+                return;
+            }
+            _donateTimer = null;
+            DonateCard.Visibility = Visibility.Visible;
+        };
+        _donateTimer.Start();
+    }
+
+    private void FinishDonate(DonateAnswer answer)
+    {
+        DonateCard.Visibility = Visibility.Collapsed;
+        _ = Task.Run(() => App.Current.Donate.Answer(answer));
+    }
+
+    private void OnDonatePayPal(object sender, RoutedEventArgs e)
+    {
+        Helpers.Ui.OpenLink(PayPalPage);
+        FinishDonate(DonateAnswer.Donated);
+    }
+
+    private void OnDonateGitHub(object sender, RoutedEventArgs e)
+    {
+        Helpers.Ui.OpenLink(SponsorPage);
+        FinishDonate(DonateAnswer.Donated);
+    }
+
+    private void OnDonateLater(object sender, RoutedEventArgs e) => FinishDonate(DonateAnswer.Later);
+    private void OnDonateNever(object sender, RoutedEventArgs e) => FinishDonate(DonateAnswer.Never);
+}

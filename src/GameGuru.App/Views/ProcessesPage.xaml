@@ -1,0 +1,114 @@
+<Page x:Class="GameGuru.App.Views.ProcessesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:GameGuru.App.Views">
+  <Page.Resources>
+    <Style x:Key="HeaderButton" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+  </Page.Resources>
+  <Grid Padding="{StaticResource PagePadding}" RowSpacing="12" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid>
+      <StackPanel>
+        <TextBlock Text="Resource hogs" Style="{StaticResource PageHeaderStyle}" />
+        <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14"
+                   Text="What uses the CPU, memory, disk and graphics card right now. VRAM is graphics memory; Shared is graphics data that spilled into slower system RAM." />
+      </StackPanel>
+    </Grid>
+    <Grid Grid.Row="1" ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock x:Name="CountText" Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" />
+      <ToggleButton x:Name="PauseButton" Grid.Column="1">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE769;" FontSize="14" />
+          <TextBlock Text="Pause updates" />
+        </StackPanel>
+      </ToggleButton>
+      <Button Grid.Column="2" Click="OnEndProcess">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE711;" FontSize="14" />
+          <TextBlock Text="End process" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="8,8,8,4">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Padding="12,0,12,6" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.4*" />
+            <ColumnDefinition Width="64" />
+            <ColumnDefinition Width="72" />
+            <ColumnDefinition Width="84" />
+            <ColumnDefinition Width="92" />
+            <ColumnDefinition Width="72" />
+            <ColumnDefinition Width="92" />
+            <ColumnDefinition Width="92" />
+            <ColumnDefinition Width="2*" />
+          </Grid.ColumnDefinitions>
+          <Button Style="{StaticResource HeaderButton}" Content="Process" Tag="Name" Click="OnSort" />
+          <Button Grid.Column="1" Style="{StaticResource HeaderButton}" Content="PID" Tag="Pid" Click="OnSort" />
+          <Button Grid.Column="2" Style="{StaticResource HeaderButton}" Content="CPU %" Tag="Cpu" Click="OnSort" />
+          <Button Grid.Column="3" Style="{StaticResource HeaderButton}" Content="RAM MB" Tag="Ram" Click="OnSort" />
+          <Button Grid.Column="4" Style="{StaticResource HeaderButton}" Content="Disk MB/s" Tag="Disk" Click="OnSort" />
+          <Button Grid.Column="5" Style="{StaticResource HeaderButton}" Content="GPU %" Tag="Gpu" Click="OnSort" />
+          <Button Grid.Column="6" Style="{StaticResource HeaderButton}" Content="VRAM MB" Tag="Vram" Click="OnSort" />
+          <Button Grid.Column="7" Style="{StaticResource HeaderButton}" Content="Shared MB" Tag="Shared" Click="OnSort" />
+          <TextBlock Grid.Column="8" Text="Note" Style="{StaticResource ColumnHeaderStyle}" Margin="4,0,0,0" />
+        </Grid>
+        <ListView x:Name="List" Grid.Row="1" SelectionMode="Single">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem">
+              <Setter Property="MinHeight" Value="32" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="local:ProcRow">
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="1.4*" />
+                  <ColumnDefinition Width="64" />
+                  <ColumnDefinition Width="72" />
+                  <ColumnDefinition Width="84" />
+                  <ColumnDefinition Width="92" />
+                  <ColumnDefinition Width="72" />
+                  <ColumnDefinition Width="92" />
+                  <ColumnDefinition Width="92" />
+                  <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Pid}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="2" Text="{x:Bind CpuText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="3" Text="{x:Bind RamText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="4" Text="{x:Bind DiskText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="5" Text="{x:Bind GpuText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="6" Text="{x:Bind VramText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="7" Text="{x:Bind SharedText, Mode=OneWay}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                <TextBlock Grid.Column="8" Text="{x:Bind Note, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}" TextWrapping="NoWrap"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

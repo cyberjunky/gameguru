@@ -1,0 +1,44 @@
+<Page x:Class="GameGuru.App.Views.RecorderPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer>
+    <Grid>
+      <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+        <TextBlock Text="Stutter recorder" Style="{StaticResource PageHeaderStyle}" />
+        <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14"
+                   Text="Start a recording, play at least two rounds, then stop. GameGuru records frame times, whole-system stalls, CPU, GPU, VRAM spill-over, memory, disk, network and the busiest processes every second, and tells you what lines up with the stutters." />
+
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="20,18">
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon x:Name="StateGlyph" Glyph="&#xE7C8;" FontSize="32" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+              <TextBlock x:Name="StateTitle" Text="Not recording" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+              <TextBlock x:Name="StateText" Style="{StaticResource SecondaryTextStyle}"
+                         Text="Frame times are measured automatically while the game runs (needs administrator)." />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Click="OnOpenSessions">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xE838;" FontSize="14" />
+                  <TextBlock Text="Sessions folder" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="RecordButton" Content="Start recording" Style="{StaticResource AccentButtonStyle}" MinWidth="150" Click="OnRecord" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <TextBlock Text="Report" Style="{StaticResource SectionHeaderStyle}" />
+        <Border Style="{StaticResource CardStyle}" Padding="20,18">
+          <TextBlock x:Name="Report" Style="{StaticResource MonoTextStyle}" TextWrapping="Wrap"
+                     Text="The report appears here when you stop a recording." />
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>

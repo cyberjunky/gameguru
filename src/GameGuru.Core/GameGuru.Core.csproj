@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>GameGuru.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="SigningThumbprint" Value="$(SigningThumbprint)" />
+    <InternalsVisibleTo Include="GameGuru.Core.Tests" />
+    <!-- The app's diagnostic switches (watch-test, present-test) use the trace watchers directly. -->
+    <InternalsVisibleTo Include="GameGuru" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- CPU temperature, fans and NVMe (needs the PawnIO driver); only opened when "Read hardware sensors" is on. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- Frame times (DxgKrnl), process starts and stall tracing through ETW. -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.2" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="11.0.0" />
+  </ItemGroup>
+</Project>
