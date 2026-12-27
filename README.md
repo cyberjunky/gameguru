@@ -1,3 +1,8 @@
+[![GitHub Release][releases-shield]][releases]
+[![GitHub Activity][commits-shield]][commits]
+[![License][license-shield]](LICENSE)
+![Project Maintenance][maintenance-shield]
+
 [![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg?style=for-the-badge&logo=paypal)](https://www.paypal.me/cyberjunkynl/)
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-red.svg?style=for-the-badge&logo=github)](https://github.com/sponsors/cyberjunky)
 
@@ -75,14 +80,27 @@ For each release: set `<Version>` in `Directory.Build.props`, add a section to `
 | `src/GameGuru.App` | The WinUI 3 app |
 | `src/GameGuru.Setup` | GameGuruSetup.exe |
 
-## Support the project
+## Support This Project
 
-GameGuru is free and open source. If it made your games smoother, please consider supporting its development:
+If you find GameGuru useful, please consider supporting its development:
 
 [![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg?style=for-the-badge&logo=paypal)](https://www.paypal.me/cyberjunkynl/)
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-red.svg?style=for-the-badge&logo=github)](https://github.com/sponsors/cyberjunky)
 
+- Star this repository
+- [Report issues](https://github.com/cyberjunky/gameguru/issues)
+- Share it with other gamers
+
 GameGuru itself asks too, but rarely: a small card in the corner of the window, first 14 days after you start using it, and never while a game runs. *Maybe later* waits 30, 60 and then 90 days; *Don't show again* or a donation ends it.
+
+## Community
+
+Questions, ideas or just want to chat? Join The Junkyard on Discord:
+
+<a href="https://discord.gg/hUBQxRhJCU">
+  <img src="https://raw.githubusercontent.com/cyberjunky/cyberjunky/main/assets/junkyard-discord.svg"
+       alt="Join The Junkyard on Discord" width="600">
+</a>
 
 ## Credits
 
@@ -90,4 +108,15 @@ Hardware sensors come from [LibreHardwareMonitor](https://github.com/LibreHardwa
 
 ## License
 
-[MIT](LICENSE)
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+GameGuru is independent and not affiliated with or endorsed by Electronic Arts or NVIDIA. Battlefield is a trademark of Electronic Arts Inc. and NVIDIA is a trademark of NVIDIA Corporation.
+
+---
+
+[releases-shield]: https://img.shields.io/github/release/cyberjunky/gameguru.svg?style=for-the-badge
+[releases]: https://github.com/cyberjunky/gameguru/releases
+[commits-shield]: https://img.shields.io/github/commit-activity/y/cyberjunky/gameguru.svg?style=for-the-badge
+[commits]: https://github.com/cyberjunky/gameguru/commits/main
+[license-shield]: https://img.shields.io/github/license/cyberjunky/gameguru.svg?style=for-the-badge
+[maintenance-shield]: https://img.shields.io/badge/maintainer-cyberjunky-blue.svg?style=for-the-badge
