@@ -16,6 +16,13 @@ public sealed partial class RecorderPage : Page
     public RecorderPage()
     {
         InitializeComponent();
+#if DEBUG
+        if (Demo.Page is not null)
+        {
+            _lastReport = Demo.Report();
+            StateTitle.Text = "Recording saved";
+        }
+#endif
         if (_lastReport is not null) Report.Text = _lastReport;
         ShowState();
         Loaded += (_, _) => _engine.Tick += OnTick;

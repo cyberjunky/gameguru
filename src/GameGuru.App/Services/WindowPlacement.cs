@@ -16,6 +16,9 @@ public static class WindowPlacement
 
     public static WindowPlacementData? Load()
     {
+#if DEBUG
+        if (Demo.Page is not null) return null;
+#endif
         try
         {
             if (!File.Exists(FilePath)) return null;

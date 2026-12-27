@@ -11,7 +11,11 @@ namespace GameGuru.App.Services;
 /// </summary>
 public sealed class Engine : IDisposable
 {
-    public static bool IsAdmin { get; } = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+    public static bool IsAdmin { get; } =
+#if DEBUG
+        Demo.Page is not null ||
+#endif
+        new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
     private static readonly object LogFileLock = new();
     private readonly DispatcherQueue _ui;
@@ -43,6 +47,14 @@ public sealed class Engine : IDisposable
         _ui = ui;
         Settings = Settings.Load();
         Optimizer = new Optimizer(Settings);
+#if DEBUG
+        if (Demo.Page is not null)
+        {
+            Monitor = new SystemMonitor(Settings, Demo.Samples(120), Demo.Processes(), Demo.GamePid);
+            _log.AddRange(Demo.Log);
+            return;
+        }
+#endif
 
         if (IsAdmin)
             foreach (var name in EtwCleanup.StopStale()) Log($"[ok] stopped leftover trace session \"{name}\"");
@@ -63,6 +75,10 @@ public sealed class Engine : IDisposable
         if (IsAdmin && AutoStartTask.Refresh()) Log($"[ok] start-with-Windows task now starts {AutoStartTask.LaunchPath}");
         Log($"GameGuru started ({(IsAdmin ? "administrator" : "limited mode")})");
     }
+
+#if DEBUG
+    public void RaiseDemoTick() => Tick?.Invoke(Demo.LastTick());
+#endif
 
     /// <summary>In the tray: only watch for the game (no sensor polling), unless a recording runs.</summary>
     public void SetLite(bool lite) => Monitor.Lite = lite && !Recorder.Active;

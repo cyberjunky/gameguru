@@ -16,6 +16,14 @@
 - **Everything can be undone.** Gaming mode records what it changes, and *Restore* puts it back. The BF6 settings file and the NVIDIA profile keep a backup.
 - **Anti-cheat safe.** Frame times come from Windows' own graphics events; the game itself is never touched.
 
+![Live monitor: frame times, CPU, graphics card, memory, disk and network, and what stands out](docs/screenshots/monitor.png)
+
+| Stutter recorder | Gaming mode |
+|---|---|
+| ![Stutter recorder: a report that says what lines up with the stutters](docs/screenshots/recorder.png) | ![Gaming mode: what it changes, step by step](docs/screenshots/gaming.png) |
+
+![Resource hogs: what uses the CPU, memory, disk and graphics card right now](docs/screenshots/hogs.png)
+
 ## Install
 
 Download **GameGuruSetup.exe** from the [latest release](https://github.com/cyberjunky/gameguru/releases/latest) and open it. If Windows shows *Windows protected your PC*, click **More info** and then **Run anyway**: GameGuru is signed with its own certificate, which Windows does not know.
@@ -68,6 +76,8 @@ dotnet test --project tests/GameGuru.Core.Tests -p:Platform=x64
 .\msix.ps1 -Install           # also install it on this computer
 ```
 
+In a Debug build, `GameGuru.exe --demo monitor picture.png` makes the screenshots (also `hogs`, `recorder` and `gaming`). They show a made-up PC and game.
+
 ### Making a release
 
 Releases are signed with the certificate whose thumbprint is in `Directory.Build.props`. The release workflow reads it from the GitHub secrets `SIGNING_PFX` (the .pfx file as base64) and `SIGNING_PASSWORD`. Keep a copy of the .pfx file safe outside the repository: installed copies only accept updates signed with it.
@@ -79,6 +89,10 @@ For each release: set `<Version>` in `Directory.Build.props`, add a section to `
 | `src/GameGuru.Core` | Measuring, analysis, gaming mode, BF6 and NVIDIA settings |
 | `src/GameGuru.App` | The WinUI 3 app |
 | `src/GameGuru.Setup` | GameGuruSetup.exe |
+
+## Security
+
+What GameGuru does with administrator rights, what it sends and how to report a vulnerability is in [SECURITY.md](SECURITY.md).
 
 ## Support This Project
 

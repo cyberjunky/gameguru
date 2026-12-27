@@ -191,6 +191,9 @@ public sealed class Optimizer
     /// <summary>What gaming mode would close / pause right now.</summary>
     public (List<string> apps, List<string> services) Preview()
     {
+#if DEBUG
+        if (AppContext.GetData("GameGuru.DemoFolder") is not null) return ([], []);   // not what runs on this PC
+#endif
         var apps = _settings.AppsToClose.Where(n => Process.GetProcessesByName(n).Any(p => p.SessionId != 0)).ToList();
         var services = new List<string>();
         foreach (var sc in ServiceController.GetServices())

@@ -43,6 +43,16 @@ public partial class App : Application
         Donate = new DonatePrompt(Path.Combine(Core.Settings.DataDir, "donate.json"));
         Updates = new Updater(this);
 
+#if DEBUG
+        if (Demo.Page is not null)
+        {
+            MainWindow = new MainWindow();
+            MainWindow.Activate();
+            _ = Demo.SaveAsync(MainWindow, Engine);
+            return;
+        }
+#endif
+
         _tray = new TrayIcon(IconPath) { GamingModeOn = () => Engine.Optimizer.State.Active };
         _tray.OpenRequested += ShowMainWindow;
         _tray.ExitRequested += Exit;

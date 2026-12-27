@@ -21,6 +21,19 @@ public static partial class Program
     [STAThread]
     private static int Main(string[] args)
     {
+#if DEBUG
+        if (Demo.Prepare(args))
+        {
+            StartPage = Demo.Page;
+            WinRT.ComWrappersSupport.InitializeComWrappers();
+            Application.Start(p =>
+            {
+                SynchronizationContext.SetSynchronizationContext(new SafeSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
+                _ = new App();
+            });
+            return 0;
+        }
+#endif
         // Diagnostic switches run without a window.
         if (Cli.Run(args) is int code) return code;
 

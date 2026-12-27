@@ -11,6 +11,9 @@ public sealed class Settings
     /// (gaming-mode-state.json and nvidia-state.json are what Restore needs).</summary>
     static string MigrateLegacyDataDir()
     {
+#if DEBUG
+        if (AppContext.GetData("GameGuru.DemoFolder") is string demo) return demo;
+#endif
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string dir = Path.Combine(local, "GameGuru"), legacy = Path.Combine(local, "GamerGuru");
         try

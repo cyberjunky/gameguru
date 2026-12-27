@@ -16,7 +16,7 @@ public sealed class SystemMonitor : IDisposable
     HardwareSensors? _hw;
     readonly NvidiaSmi _gpu = new();
     readonly StallDetector _stalls = new();
-    readonly NetProbe _net;
+    readonly NetProbe? _net;
     readonly NetProbe? _router;
     readonly ProcessMonitor _procs = new();
     readonly FrameMonitor _frames = new();
@@ -34,7 +34,22 @@ public sealed class SystemMonitor : IDisposable
     /// <summary>Light mode: used while the window is in the tray and nothing is being recorded.</summary>
     public volatile bool Lite;
 
+#if DEBUG
+    readonly IReadOnlyList<ProcInfo>? _demoProcesses;
+
+    /// <summary>Made-up data for the README pictures: nothing is measured.</summary>
+    public SystemMonitor(Settings settings, List<Snapshot> history, IReadOnlyList<ProcInfo> processes, int gamePid)
+    {
+        _settings = settings;
+        _history = history;
+        _demoProcesses = processes;
+        GamePid = gamePid;
+    }
+
+    public IReadOnlyList<ProcInfo> Processes => _demoProcesses ?? _procs.Latest;
+#else
     public IReadOnlyList<ProcInfo> Processes => _procs.Latest;
+#endif
     public string SensorStatus => _hw?.Status ?? (!_settings.SensorPolling ? "off (low-impact mode)" : null) ??"startingâ€¦";
     public bool GpuAvailable => _gpu.Available;
     public bool FrameCaptureRunning => _frames.Running;
@@ -66,7 +81,7 @@ public sealed class SystemMonitor : IDisposable
         lock (_histLock) return _history.Skip(Math.Max(0, _history.Count - seconds)).ToList();
     }
 
-    public void SetPingTarget(string t) => _net.Target = t;
+    public void SetPingTarget(string t) { if (_net is not null) _net.Target = t; }
 
     async Task Loop()
     {
@@ -120,7 +135,7 @@ public sealed class SystemMonitor : IDisposable
 
                 _gpu.Fill(s);
                 if (_settings.SensorPolling) s.SharedGpuMemMB = ProcessMonitor.ReadSharedAdapterMB();
-                _net.Fill(s);
+                _net?.Fill(s);
                 if (_router != null) (s.RouterPingMs, s.RouterLossPct) = _router.Stats();
 
                 var procs = _procs.Latest;
@@ -182,7 +197,7 @@ public sealed class SystemMonitor : IDisposable
     {
         _cts.Cancel();
         _stalls.Dispose();
-        _net.Dispose();
+        _net?.Dispose();
         _router?.Dispose();
         _frames.Dispose();
         _gpu.Dispose();
