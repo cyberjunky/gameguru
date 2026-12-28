@@ -14,9 +14,13 @@ Only the latest release receives security fixes.
 
 - **GameGuru runs with administrator rights** when you accept the Windows prompt. Frame times (ETW tracing), pausing
   services, power settings and the NVIDIA driver profile need them. Without them it runs in a limited mode.
-- **Other programs in your account can influence it.** Its settings are in `%LocalAppData%\GameGuru`, which every program
-  that runs as you can change, and GameGuru acts on them with administrator rights. It does not protect you from
-  malicious software that already runs in your account.
+- **Its settings are protected.** GameGuru acts on its settings with administrator rights, so they are in
+  `%ProgramData%\GameGuru`, where only administrators can change them; you can read them. A folder there that others can
+  write to is moved aside and not used. In limited mode the settings are in `%LocalAppData%\GameGuru`; the
+  administrator mode reads those only once, to take over the settings of version 0.1.0, and leaves out added list entries.
+- **It is not a barrier against malicious software that already runs in your account.** Such software can influence any
+  program that you start as administrator, for example through your environment variables or by replacing the shortcut
+  that starts it. *Start with Windows* makes that easier, because it starts GameGuru without a prompt.
 - **Start with Windows**, only when you switch it on, is a scheduled task that starts GameGuru with administrator rights
   and without a prompt when you sign in.
 - **Gaming mode** closes the apps and pauses the services on its lists and changes Windows settings, including Windows

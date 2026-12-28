@@ -20,7 +20,8 @@ public sealed partial class SettingsPage : Page
         AutoFrames.IsOn = S.AutoFrameCapture;
         Sensors.IsOn = S.SensorPolling;
         UpdatesSwitch.IsOn = S.CheckForUpdates;
-        DataFolder.Text = $"Settings, recordings, logs and backups of changed settings are in {Settings.DataDir}.";
+        DataFolder.Text = $"Settings, recordings, logs and backups of changed settings are in {Settings.DataDir}." +
+                          (Engine.IsAdmin ? " Only administrators can change them." : " Limited mode has its own settings.");
         VersionText.Text = $"Version {Updater.Current} · {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}" +
                            (Engine.IsAdmin ? " · administrator" : " · limited mode");
         ShowLastCheck();

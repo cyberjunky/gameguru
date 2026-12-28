@@ -8,7 +8,7 @@
           <StackPanel>
             <TextBlock Text="BF6 settings" Style="{StaticResource PageHeaderStyle}" />
             <TextBlock Style="{StaticResource SecondaryTextStyle}" FontSize="14" MaxWidth="640" HorizontalAlignment="Left"
-                       Text="The CPU is the limit on this PC and the graphics card has headroom. Pick a preset to fill in the New column, check it, then apply. Close BF6 first: it rewrites its settings when it exits. A backup of the original file is kept." />
+                       Text="For PCs where the CPU is the limit and the graphics card has headroom. Pick a preset to fill in the New column, check it, then apply. Close BF6 first: it rewrites its settings when it exits. A backup of the original file is kept." />
           </StackPanel>
         </Grid>
 

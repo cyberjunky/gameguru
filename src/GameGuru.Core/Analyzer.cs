@@ -192,7 +192,7 @@ public static class Analyzer
             double gpuAvg = heavy.Average(s => s.GpuPct), gameCpu = heavy.Select(s => s.GameCpuPct).Where(Ok).DefaultIfEmpty(0).Average();
             if (gpuAvg < 65)
                 f.Add(new(Severity.Warn, $"Graphics card only {gpuAvg:0}% busy while playing",
-                    $"The RTX waits for something else: the CPU (the game used {gameCpu:0}% of all CPU threads), or a frame cap (menu, V-Sync, in-game FPS limit, Reflex). " +
+                    $"The graphics card waits for something else: the CPU (the game used {gameCpu:0}% of all CPU threads), or a frame cap (menu, V-Sync, in-game FPS limit, Reflex). " +
                     "The frame times tell which. If it is the CPU: lower CPU-heavy settings (terrain, effects, destruction, high player counts) and keep gaming mode on."));
         }
 

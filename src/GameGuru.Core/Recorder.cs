@@ -99,7 +99,7 @@ public sealed class Recorder
             snaps.Add(new Snapshot
             {
                 Time = t, CpuPct = D("cpu_pct"), CpuMaxCorePct = D("cpu_maxcore_pct"), CpuClockMHz = D("cpu_mhz"), CpuTempC = D("cpu_temp"),
-                DpcPct = D("dpc_pct"), IsrPct = D("isr_pct"), RamUsedGB = D("ram_used_gb"), RamTotalGB = 128, HardFaultsPerSec = D("page_reads_s"),
+                DpcPct = D("dpc_pct"), IsrPct = D("isr_pct"), RamUsedGB = D("ram_used_gb"), HardFaultsPerSec = D("page_reads_s"),
                 DiskLatencyMs = D("disk_lat_ms"), PingMs = D("ping_ms"), JitterMs = D("jitter_ms"), LossPct = D("loss_pct"),
                 GpuPct = D("gpu_pct"), GpuTempC = D("gpu_temp"), VramUsedMB = D("vram_used_mb"), VramTotalMB = D("vram_total_mb"),
                 PcieGen = (int)(double.IsNaN(D("pcie_gen")) ? 0 : D("pcie_gen")), GpuLimits = S("gpu_limits"),

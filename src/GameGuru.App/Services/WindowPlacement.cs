@@ -7,12 +7,11 @@ namespace GameGuru.App.Services;
 public sealed record WindowPlacementData(int X, int Y, int Width, int Height, bool Maximized);
 
 /// <summary>
-/// Remembers the window placement per user, in %LocalAppData%\GameGuru\window.json.
+/// Remembers the window placement per user, in window.json in the data folder.
 /// </summary>
 public static class WindowPlacement
 {
-    private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameGuru", "window.json");
+    private static string FilePath => Path.Combine(GameGuru.Core.Settings.DataDir, "window.json");
 
     public static WindowPlacementData? Load()
     {

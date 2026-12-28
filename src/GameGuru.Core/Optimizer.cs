@@ -22,16 +22,48 @@ public sealed class OptState
     public DateTime AppliedAt { get; set; }
     public string? PreviousPowerScheme { get; set; }
     public List<string> StoppedServices { get; set; } = [];
-    public Dictionary<string, int?> Registry { get; set; } = [];
+    public Dictionary<string, int?> Registry { get; set; } = [];        // "HKCU\path|name" -> old value (null = did not exist)
     public List<string> DefenderExclusionsAdded { get; set; } = [];
     public Dictionary<string, int> SetValues { get; set; } = [];      // what gaming mode wrote (Restore skips values you changed since)
-    public string? GraphicsPerfStartType { get; set; }               // original start type of GraphicsPerfSvc // "HKCU\path|name" -> old value (null = did not exist)
+    public string? GraphicsPerfStartType { get; set; }               // original start type of GraphicsPerfSvc
+
+    internal const string FileName = "gaming-mode-state.json";
+
+    /// <summary>The registry values that gaming mode changes: Restore writes nothing else, whatever the file says.</summary>
+    static readonly string[] KnownValues =
+    [
+        @"HKCU\System\GameConfigStore|GameDVR_Enabled",
+        @"HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR|AppCaptureEnabled",
+        @"HKLM\SOFTWARE\Microsoft\Windows\Dwm|OverlayTestMode",
+    ];
+
+    /// <summary>Reads the file and leaves out what gaming mode cannot have written.</summary>
+    internal static OptState Parse(string json)
+    {
+        OptState? s = null;
+        try { s = JsonSerializer.Deserialize<OptState>(json); }
+        catch (JsonException) { }
+        if (s is null) return new();
+        s.StoppedServices ??= [];
+        s.DefenderExclusionsAdded ??= [];
+        s.Registry = (s.Registry ?? []).Where(x => KnownValues.Contains(x.Key)).ToDictionary();
+        s.SetValues = (s.SetValues ?? []).Where(x => KnownValues.Contains(x.Key)).ToDictionary();
+        if (!Guid.TryParseExact(s.PreviousPowerScheme, "D", out _)) s.PreviousPowerScheme = null;
+        if (s.GraphicsPerfStartType is not ("auto" or "demand" or "disabled")) s.GraphicsPerfStartType = null;
+        return s;
+    }
+
+    internal void SaveTo(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, FileName), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
 }
 
 /// <summary>Gaming mode: the gaming-mode.ps1 steps, plus undo.</summary>
 public sealed class Optimizer
 {
-    static string StatePath => Path.Combine(Settings.DataDir, "gaming-mode-state.json");
+    static string StatePath => Path.Combine(Settings.StateDir, OptState.FileName);
     const string UltimateTemplate = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 
     readonly Settings _settings;
@@ -48,13 +80,13 @@ public sealed class Optimizer
         new() { Id = "gamedvr", Enabled = true, Title = "Game Bar recording off + Windows Game Mode on",
             Detail = "Stops Windows recording the last 30 seconds in the background; Game Mode holds back Windows Update and background work while you play." },
         new() { Id = "gpuperf", Enabled = true, Title = "Block GPU performance counters while playing (GraphicsPerfSvc)",
-            Detail = "Windows starts this service whenever something reads per-process GPU statistics (Task Manager, overlays, Game Bar), and reading them makes games hitch; your recordings showed it restarting every ~10 s during play. Restore enables it again. While on, Task Manager shows no GPU columns." },
+            Detail = "Windows starts this service whenever something reads per-process GPU statistics (Task Manager, overlays, Game Bar), and reading them makes games hitch, often every few seconds. Restore enables it again. While on, Task Manager shows no GPU columns." },
         new() { Id = "priority", Enabled = false, Title = "Game process priority: High",
             Detail = "Gives the game priority over background work. Off by default: with a CPU-heavy game like BF6 it can starve audio, input and driver threads." },
         new() { Id = "defender", Enabled = false, Title = "Defender: skip scanning the game + shader cache folders",
             Detail = "Defender stays ON; only the Battlefield 6 folder and NVIDIA shader cache are not scanned on every read (a common hitch cause). Restore removes the exclusions. Folders: settings.json > DefenderExclusions." },
         new() { Id = "standby", Enabled = false, Title = "Clear standby memory once",
-            Detail = "Empties the Windows file cache. Only useful when free RAM is low; with 128 GB rarely needed." },
+            Detail = "Empties the Windows file cache. Only useful when free RAM is low; with 32 GB or more it rarely is." },
         new() { Id = "mpo", Enabled = false, Title = "Disable Multi-Plane Overlay (needs reboot)",
             Detail = "Known fix for flicker/stutter with NVIDIA on some Windows 11 setups. Restore turns it back on (also needs reboot)." },
     ];
@@ -83,16 +115,12 @@ public sealed class Optimizer
 
     static OptState LoadState()
     {
-        try { if (File.Exists(StatePath)) return JsonSerializer.Deserialize<OptState>(File.ReadAllText(StatePath)) ?? new(); }
-        catch { }
+        try { if (File.Exists(StatePath)) return OptState.Parse(File.ReadAllText(StatePath)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return new OptState();
     }
 
-    void SaveState()
-    {
-        Directory.CreateDirectory(Settings.DataDir);
-        File.WriteAllText(StatePath, JsonSerializer.Serialize(State, new JsonSerializerOptions { WriteIndented = true }));
-    }
+    void SaveState() => State.SaveTo(Settings.StateDir);
 
     bool On(string id) => Actions.First(a => a.Id == id).Enabled;
 
@@ -137,7 +165,7 @@ public sealed class Optimizer
         {
             if (State.PreviousPowerScheme is { } prev)
             {
-                PowerCfg($"/setactive {prev}");
+                PowerCfg("/setactive", prev);
                 log($"  [ok] power plan restored");
             }
             foreach (var name in State.StoppedServices.AsEnumerable().Reverse())
@@ -172,13 +200,13 @@ public sealed class Optimizer
             }
             if (State.GraphicsPerfStartType is { } startType)
             {
-                Sc($"config GraphicsPerfSvc start= {startType}");
+                Sc("config", "GraphicsPerfSvc", "start=", startType);
                 log("  [ok] GPU performance counters (GraphicsPerfSvc) enabled again");
             }
             foreach (var path in State.DefenderExclusionsAdded)
             {
-                RunPs($"Remove-MpPreference -ExclusionPath '{path.Replace("'", "''")}'");
-                log($"  [ok] Defender scans {path} again");
+                log(ChangeExclusion("Remove-MpPreference", path) ? $"  [ok] Defender scans {path} again"
+                    : $"  [--] could not remove the Defender exclusion for {path}: check it in Windows Security");
             }
             State = new OptState();
             SaveState();
@@ -202,10 +230,19 @@ public sealed class Optimizer
         return (apps, services);
     }
 
-    bool MatchesService(ServiceController sc) =>
-        _settings.ServicesToStop.Contains(sc.ServiceName, StringComparer.OrdinalIgnoreCase)
-        || _settings.ServicePrefixesToStop.Any(p => sc.DisplayName.StartsWith(p, StringComparison.OrdinalIgnoreCase)
-                                                   || sc.ServiceName.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+    bool MatchesService(ServiceController sc) => MatchesService(_settings, sc);
+
+    /// <summary>False as well when there is no such service.</summary>
+    internal static bool MatchesService(Settings settings, string name)
+    {
+        try { using var sc = new ServiceController(name); return MatchesService(settings, sc); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { return false; }
+    }
+
+    static bool MatchesService(Settings settings, ServiceController sc) =>
+        settings.ServicesToStop.Contains(sc.ServiceName, StringComparer.OrdinalIgnoreCase)
+        || settings.ServicePrefixesToStop.Any(p => p.Length > 0 && (sc.DisplayName.StartsWith(p, StringComparison.OrdinalIgnoreCase)
+                                                   || sc.ServiceName.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
 
     void CloseApps(Action<string> log)
     {
@@ -262,23 +299,23 @@ public sealed class Optimizer
         string? guid = FindUltimate();
         if (guid == null)
         {
-            PowerCfg($"-duplicatescheme {UltimateTemplate}");
+            PowerCfg("-duplicatescheme", UltimateTemplate);
             guid = FindUltimate();
         }
         if (guid != null)
         {
-            PowerCfg($"/setactive {guid}");
+            PowerCfg("/setactive", guid);
             log("  [ok] Ultimate Performance active");
         }
         else
         {
-            PowerCfg("/setactive SCHEME_MIN");
+            PowerCfg("/setactive", "SCHEME_MIN");
             log("  [ok] High Performance active (Ultimate not available)");
         }
-        PowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0");
-        PowerCfg("/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0");
-        PowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 100");
-        PowerCfg("/setactive SCHEME_CURRENT");
+        PowerCfg("/setacvalueindex", "SCHEME_CURRENT", "SUB_PCIEXPRESS", "ASPM", "0");
+        PowerCfg("/setacvalueindex", "SCHEME_CURRENT", "2a737441-1930-4402-8d77-b2bebba308a3", "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", "0");
+        PowerCfg("/setacvalueindex", "SCHEME_CURRENT", "SUB_PROCESSOR", "PROCTHROTTLEMIN", "100");
+        PowerCfg("/setactive", "SCHEME_CURRENT");
         log("  [ok] PCIe power saving off, USB suspend off, CPU minimum 100%");
 
         static string? FindUltimate()
@@ -296,32 +333,27 @@ public sealed class Optimizer
     void DefenderExclude(Action<string> log)
     {
         log("Defender exclusions…");
-        var existing = RunPs("(Get-MpPreference).ExclusionPath -join \"`n\"")
+        var existing = Exclusions()
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         foreach (var raw in _settings.DefenderExclusions)
         {
             string path = Environment.ExpandEnvironmentVariables(raw).TrimEnd('\\');
             if (!Directory.Exists(path)) { log($"  [--] not found: {path}"); continue; }
             if (existing.Contains(path, StringComparer.OrdinalIgnoreCase)) { log($"  [ok] already excluded: {path}"); continue; }
-            RunPs($"Add-MpPreference -ExclusionPath '{path.Replace("'", "''")}'");
+            if (!ChangeExclusion("Add-MpPreference", path)) { log($"  [--] Defender did not accept {path}"); continue; }
             if (!State.DefenderExclusionsAdded.Contains(path)) State.DefenderExclusionsAdded.Add(path);
             log($"  [ok] not scanning {path}");
         }
     }
 
-    static string RunPs(string command)
+    static string Exclusions()
     {
-        try
-        {
-            var psi = new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -Command \"{command.Replace("\"", "\\\"")}\"")
-            { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
-            using var p = Process.Start(psi)!;
-            string o = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(30000);
-            return o;
-        }
-        catch { return ""; }
+        WindowsTools.PowerShell("(Get-MpPreference).ExclusionPath -join \"`n\"", out string list);
+        return list;
     }
+
+    static bool ChangeExclusion(string command, string folder) =>
+        WindowsTools.PowerShell($"$ErrorActionPreference = 'Stop'; {command} -ExclusionPath $env:GAMEGURU_FOLDER", out _, ("GAMEGURU_FOLDER", folder)) == 0;
 
     void BlockGraphicsPerf(Action<string> log)
     {
@@ -334,36 +366,19 @@ public sealed class Optimizer
                 ServiceStartMode.Disabled => "disabled",
                 _ => "demand",
             };
-            Sc("config GraphicsPerfSvc start= disabled");
+            Sc("config", "GraphicsPerfSvc", "start=", "disabled");
             if (sc.Status == ServiceControllerStatus.Running) { sc.Stop(); sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(5)); }
             log("  [ok] GPU performance counters blocked (GraphicsPerfSvc disabled until Restore)");
         }
         catch (Exception ex) { log("  [--] GraphicsPerfSvc: " + ex.Message); }
     }
 
-    static void Sc(string args)
-    {
-        try
-        {
-            using var p = Process.Start(new ProcessStartInfo("sc.exe", args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
-            p.StandardOutput.ReadToEnd();
-            p.WaitForExit(10000);
-        }
-        catch { }
-    }
+    static void Sc(params string[] args) => WindowsTools.Run("sc.exe", args, out _, 10000);
 
-    public static string PowerCfg(string args)
+    public static string PowerCfg(params string[] args)
     {
-        try
-        {
-            var psi = new ProcessStartInfo("powercfg", args)
-            { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
-            using var p = Process.Start(psi)!;
-            string o = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(10000);
-            return o;
-        }
-        catch { return ""; }
+        WindowsTools.Run("powercfg.exe", args, out string output, 10000);
+        return output;
     }
 
     void SetDword(RegistryKey root, string path, string name, int value)

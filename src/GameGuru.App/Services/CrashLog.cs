@@ -1,10 +1,9 @@
 namespace GameGuru.App.Services;
 
-/// <summary>Appends unexpected errors to %LocalAppData%\GameGuru\app-errors.log.</summary>
+/// <summary>Appends unexpected errors to app-errors.log in the data folder.</summary>
 public static class CrashLog
 {
-    public static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameGuru", "app-errors.log");
+    public static string FilePath => Path.Combine(GameGuru.Core.Settings.DataDir, "app-errors.log");
 
     public static void Write(string kind, Exception? ex)
     {

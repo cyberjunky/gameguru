@@ -56,6 +56,7 @@ public sealed class Engine : IDisposable
         }
 #endif
 
+        foreach (string note in Settings.DataFolderNotes) Log(note);
         if (IsAdmin)
             foreach (var name in EtwCleanup.StopStale()) Log($"[ok] stopped leftover trace session \"{name}\"");
 
@@ -98,7 +99,7 @@ public sealed class Engine : IDisposable
 
     // ------------------------------------------------------------ activity log
 
-    /// <summary>Shown on the Gaming mode page and kept in %LocalAppData%\GameGuru\activity.log.</summary>
+    /// <summary>Shown on the Gaming mode page and kept in activity.log in the data folder.</summary>
     public void Log(string line)
     {
         try

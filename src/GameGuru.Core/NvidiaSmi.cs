@@ -24,7 +24,7 @@ internal sealed class NvidiaSmi : IDisposable
         if (_failed) return;
         try
         {
-            var psi = new ProcessStartInfo("nvidia-smi",
+            var psi = new ProcessStartInfo(WindowsTools.PathOf("nvidia-smi.exe"),
                 $"--query-gpu={Fields} --format=csv,noheader,nounits -lms 2000")
             {
                 UseShellExecute = false,

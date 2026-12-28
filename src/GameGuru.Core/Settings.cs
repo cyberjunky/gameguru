@@ -5,34 +5,21 @@ namespace GameGuru.Core;
 
 public sealed class Settings
 {
-    public static string DataDir { get; } = MigrateLegacyDataDir();
-
-    /// <summary>The app was called GamerGuru until 2026-12-08: move its data folder over once
-    /// (gaming-mode-state.json and nvidia-state.json are what Restore needs).</summary>
-    static string MigrateLegacyDataDir()
-    {
+    public static string DataDir { get; } =
 #if DEBUG
-        if (AppContext.GetData("GameGuru.DemoFolder") is string demo) return demo;
+        AppContext.GetData("GameGuru.DemoFolder") as string ??
 #endif
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string dir = Path.Combine(local, "GameGuru"), legacy = Path.Combine(local, "GamerGuru");
-        try
-        {
-            if (Directory.Exists(legacy) && !Directory.Exists(dir))
-            {
-                try { Directory.Move(legacy, dir); }
-                catch (IOException)
-                {
-                    // the old build still has a file open: copy the state files, leave the rest
-                    Directory.CreateDirectory(dir);
-                    foreach (var f in Directory.EnumerateFiles(legacy, "*.json"))
-                        File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), overwrite: false);
-                }
-            }
-        }
-        catch { /* start with a fresh folder */ }
-        return dir;
-    }
+        DataFolder.Choose();
+
+    /// <summary>What Restore puts back. Only an administrator changes it; limited mode shows it.</summary>
+    internal static string StateDir =>
+#if DEBUG
+        AppContext.GetData("GameGuru.DemoFolder") as string ??
+#endif
+        (DataFolder.IsAdmin ? DataDir : Updates.ProtectedFolder.UserFolder);
+
+    /// <summary>What happened when the data folder was chosen, for the activity log.</summary>
+    public static IReadOnlyList<string> DataFolderNotes => DataFolder.Notes;
 
     static string FilePath => Path.Combine(DataDir, "settings.json");
 
@@ -112,24 +99,7 @@ public sealed class Settings
             if (File.Exists(FilePath))
             {
                 var loaded = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
-                if (loaded.ListsVersion < CurrentListsVersion)
-                {
-                    // add new default entries, keep the user's own edits
-                    var d = new Settings();
-                    loaded.AppsToClose = loaded.AppsToClose.Union(d.AppsToClose, StringComparer.OrdinalIgnoreCase).ToList();
-                    loaded.ServicesToStop = loaded.ServicesToStop.Union(d.ServicesToStop, StringComparer.OrdinalIgnoreCase).ToList();
-                    // v3: SysMain preloads game files into RAM; pausing it made cold starts slower
-                    if (loaded.ListsVersion < 3)
-                        loaded.ServicesToStop.RemoveAll(s => s.Equals("SysMain", StringComparison.OrdinalIgnoreCase));
-                    // v4: trigger-start services that Windows restarts on demand (pausing them only causes churn)
-                    if (loaded.ListsVersion < 4)
-                        loaded.ServicesToStop.RemoveAll(s => s is "PcaSvc" or "DPS" or "WdiSystemHost" or "WdiServiceHost");
-                    // v5: keep Windows Error Reporting running, otherwise crashes leave no trace
-                    if (loaded.ListsVersion < 5)
-                        loaded.ServicesToStop.RemoveAll(s => s.Equals("WerSvc", StringComparison.OrdinalIgnoreCase));
-                    loaded.ListsVersion = CurrentListsVersion;
-                    loaded.Save();
-                }
+                if (loaded.UpgradeLists()) loaded.Save();
                 return loaded;
             }
         }
@@ -139,10 +109,72 @@ public sealed class Settings
         return s;
     }
 
-    public void Save()
+    /// <summary>Adds what is new in the default lists since this file was saved, and keeps the user's own edits.</summary>
+    bool UpgradeLists()
     {
-        Directory.CreateDirectory(DataDir);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        if (ListsVersion >= CurrentListsVersion) return false;
+        var d = new Settings();
+        AppsToClose = AppsToClose.Union(d.AppsToClose, StringComparer.OrdinalIgnoreCase).ToList();
+        ServicesToStop = ServicesToStop.Union(d.ServicesToStop, StringComparer.OrdinalIgnoreCase).ToList();
+        // v3: SysMain preloads game files into RAM; pausing it made cold starts slower
+        if (ListsVersion < 3)
+            ServicesToStop.RemoveAll(s => s.Equals("SysMain", StringComparison.OrdinalIgnoreCase));
+        // v4: trigger-start services that Windows restarts on demand (pausing them only causes churn)
+        if (ListsVersion < 4)
+            ServicesToStop.RemoveAll(s => s is "PcaSvc" or "DPS" or "WdiSystemHost" or "WdiServiceHost");
+        // v5: keep Windows Error Reporting running, otherwise crashes leave no trace
+        if (ListsVersion < 5)
+            ServicesToStop.RemoveAll(s => s.Equals("WerSvc", StringComparison.OrdinalIgnoreCase));
+        ListsVersion = CurrentListsVersion;
+        return true;
+    }
+
+    /// <summary>
+    /// Settings from a file that any program could change (see <see cref="DataFolder"/>). Preferences are taken over, and
+    /// entries that were removed from the lists stay removed. Added entries, and the Defender step, are left out and named.
+    /// </summary>
+    internal static (Settings Settings, List<string> LeftOut) Import(string json)
+    {
+        var d = new Settings { ListsVersion = CurrentListsVersion };
+        Settings? old = null;
+        try { old = JsonSerializer.Deserialize<Settings>(json); }
+        catch (JsonException) { }
+        if (old is null) return (d, []);
+        var leftOut = new List<string>();
+
+        List<string> Known(List<string>? was, List<string> defaults)
+        {
+            was ??= [];
+            leftOut.AddRange(was.Except(defaults, StringComparer.OrdinalIgnoreCase));
+            return defaults.Where(x => was.Contains(x, StringComparer.OrdinalIgnoreCase)).ToList();
+        }
+
+        old.AppsToClose ??= [];
+        old.ServicesToStop ??= [];
+        old.UpgradeLists();
+        d.GameExe = old.GameExe ?? d.GameExe;
+        d.PingTarget = old.PingTarget ?? d.PingTarget;
+        d.AutoFrameCapture = old.AutoFrameCapture;
+        d.SensorPolling = old.SensorPolling;
+        d.AutoGamingMode = old.AutoGamingMode;
+        d.CheckForUpdates = old.CheckForUpdates;
+        d.EarlyTriggers = old.EarlyTriggers ?? d.EarlyTriggers;
+        d.AppsToClose = Known(old.AppsToClose, d.AppsToClose);
+        d.ServicesToStop = Known(old.ServicesToStop, d.ServicesToStop);
+        d.ServicePrefixesToStop = Known(old.ServicePrefixesToStop, d.ServicePrefixesToStop);
+        d.DefenderExclusions = Known(old.DefenderExclusions, d.DefenderExclusions);
+        d.EnabledSteps = old.EnabledSteps?.Where(id => id != "defender").ToList();
+        d.KnownSteps = old.KnownSteps;
+        if (old.EnabledSteps?.Contains("defender") == true) leftOut.Add("the Defender step");
+        return (d, leftOut);
+    }
+
+    public void Save() => SaveTo(DataDir);
+
+    internal void SaveTo(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "settings.json"), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     public string GameProcessName => Path.GetFileNameWithoutExtension(GameExe.Trim());

@@ -20,8 +20,9 @@ public static class NvTweaks
         new(PowerMode, "Power management mode", "Prefer maximum performance while BF6 runs: no clock dips between scenes.", 1, "Prefer maximum performance"),
     ];
 
+    const string FileName = "nvidia-state.json";
     sealed class Saved { public Dictionary<string, uint?> Old { get; set; } = []; }
-    static string StatePath => Path.Combine(Settings.DataDir, "nvidia-state.json");
+    static string StatePath => Path.Combine(Settings.StateDir, FileName);
 
     public sealed record Status(Tweak Tweak, string Current, bool IsSet);
 
@@ -57,7 +58,7 @@ public static class NvTweaks
             drs.Set(profile, t.Id, t.Value);
         }
         drs.Save();
-        Directory.CreateDirectory(Settings.DataDir);
+        Directory.CreateDirectory(Settings.StateDir);
         File.WriteAllText(StatePath, JsonSerializer.Serialize(saved));
     }
 
@@ -72,12 +73,25 @@ public static class NvTweaks
         {
             var profile = key.StartsWith("global:") ? global : game;
             if (profile == IntPtr.Zero) continue;
-            uint id = Convert.ToUInt32(key[(key.IndexOf(':') + 1)..], 16);
+            // Only what Apply changes, whatever the file says.
+            if (Tweaks.FirstOrDefault(t => key.EndsWith(":" + t.Id.ToString("X8"), StringComparison.Ordinal)) is not { Id: var id }) continue;
             if (old is uint v) drs.Set(profile, id, v);
             else drs.Reset(profile, id);
         }
         drs.Save();
         File.Delete(StatePath);
+    }
+
+    /// <summary>Takes over the old values that version 0.1.0 saved; see <see cref="DataFolder"/>.</summary>
+    internal static void Import(string from, string to)
+    {
+        try
+        {
+            string old = Path.Combine(from, FileName);
+            if (File.Exists(old) && JsonSerializer.Deserialize<Saved>(File.ReadAllText(old)) is { Old: not null } saved)
+                File.WriteAllText(Path.Combine(to, FileName), JsonSerializer.Serialize(saved));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
     }
 
     public static bool HasRestore => File.Exists(StatePath);

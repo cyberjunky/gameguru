@@ -33,7 +33,7 @@ Setup asks for administrator rights, downloads the version for your computer (x6
 GameGuru itself asks for administrator rights when it starts: ETW tracing (frame times, process starts), services, power settings and the NVIDIA driver profile need them. Without them it runs in a limited mode. *Settings → Start with Windows* starts it in the notification area with those rights and without a prompt.
 
 - **Update:** use *Settings → Updates → Check for updates*, or open Setup again. With *Check for updates every day* (off by default) the *Live monitor* tells you about a new version. Nothing is installed without asking.
-- **Remove:** turn gaming mode off first (*Restore normal*), then use *Settings → Apps* in Windows. Your settings and recordings stay in `%LocalAppData%\GameGuru`; delete that folder if you do not need it any more.
+- **Remove:** turn gaming mode off first (*Restore normal*), then use *Settings → Apps* in Windows. Your settings and recordings stay in `%ProgramData%\GameGuru` (limited mode: `%LocalAppData%\GameGuru`); delete those folders if you do not need them any more.
 - **Scripts:** `GameGuruSetup.exe /quiet` installs or updates without a window.
 - **Hardware sensors:** CPU temperature and fans need the PawnIO driver (`winget install namazso.PawnIO`). Everything else works without it.
 
@@ -53,7 +53,7 @@ Other games work too: set the game's process name in *Settings*. The BF6 presets
 
 ## Command line
 
-Each switch runs without a window and writes a text file to `%LocalAppData%\GameGuru`.
+Each switch runs without a window and writes a text file to the data folder (shown in *Settings*).
 
 | Switch | |
 |---|---|

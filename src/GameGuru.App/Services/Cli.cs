@@ -4,7 +4,7 @@ using GameGuru.Core;
 
 namespace GameGuru.App.Services;
 
-/// <summary>Diagnostic switches that run without a window and write a text file to %LocalAppData%\GameGuru.</summary>
+/// <summary>Diagnostic switches that run without a window and write a text file to the data folder.</summary>
 public static class Cli
 {
     /// <summary>Runs a switch if one is given and returns its exit code; null means: start the app.</summary>

@@ -52,7 +52,7 @@ public static class SystemChecks
             "If you see flicker or regular stutters in borderless/windowed mode, try the 'Disable Multi-Plane Overlay' step in Gaming mode (needs a reboot).");
 
         // NVIDIA driver + PCIe capability
-        var smi = Try(() => RunCmd("nvidia-smi", "--query-gpu=name,driver_version,pcie.link.gen.max,pcie.link.width.max,memory.total --format=csv,noheader"));
+        var smi = Try(() => RunCmd(WindowsTools.PathOf("nvidia-smi.exe"), "--query-gpu=name,driver_version,pcie.link.gen.max,pcie.link.width.max,memory.total --format=csv,noheader"));
         if (!string.IsNullOrWhiteSpace(smi))
         {
             var p = smi.Split(',', StringSplitOptions.TrimEntries);

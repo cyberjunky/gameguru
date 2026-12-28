@@ -2,6 +2,20 @@
 
 All notable changes to GameGuru are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- Settings, recordings and what *Restore* puts back are now in a folder in `%ProgramData%\GameGuru` that only administrators can change. They were in `%LocalAppData%\GameGuru`, where any program in your account could change them and so make GameGuru do things with administrator rights.
+- Your settings are taken over once. Apps, services and folders that you added to the lists yourself, and the Defender step, are not: the activity log names them, so you can check them and add them again. Earlier recordings stay in the old folder.
+- *Restore* only changes the Windows settings that gaming mode changes, whatever its file says.
+- Folder names are never read as PowerShell code, and Windows' own tools are started by their full path.
+
+### Changed
+
+- Limited mode (without administrator rights) has its own settings.
+- Texts about gaming mode, the BF6 settings and the graphics card no longer describe one particular PC.
+
 ## [0.1.0] - 2026-12-23
 
 First version.

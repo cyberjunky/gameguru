@@ -44,6 +44,12 @@ public sealed class DonatePrompt(string path)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>Keeps the answer when the data folder moves.</summary>
+    internal void CopyTo(string newPath)
+    {
+        if (Load() is { } state) new DonatePrompt(newPath).Save(state);
+    }
+
     private static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
 
     public bool ShouldShow(double? now = null)

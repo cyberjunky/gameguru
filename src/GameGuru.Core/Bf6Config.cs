@@ -10,7 +10,7 @@ public enum Bf6Preset
 {
     /// <summary>CPU-light: lower only CPU-heavy settings, leave GPU settings as they are.</summary>
     Smooth,
-    /// <summary>Smooth + use the RTX 5080's headroom for image quality and turn off the image-smearing effects.</summary>
+    /// <summary>Smooth + use the graphics card's headroom for image quality and turn off the image-smearing effects.</summary>
     BestExperience,
 }
 
@@ -71,7 +71,7 @@ public sealed class Bf6Config
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     public const string GroupCpu = "CPU-heavy: these decide how hard the processor works per frame";
-    public const string GroupGpu = "GPU and VRAM: cheap while the RTX 5080 has headroom";
+    public const string GroupGpu = "GPU and VRAM: cheap while the graphics card has headroom";
     public const string GroupSmooth = "Smoothness and latency";
     public const string GroupClarity = "Image clarity: effects that smear or blur what you aim at";
     public const string GroupInput = "Input";
@@ -88,7 +88,7 @@ public sealed class Bf6Config
         new() { Group = GroupCpu, Key = "GstRender.LocalLightShadowQuality", Label = "Local light shadows", Impact = "CPU: shadow draw calls", Kind = Bf6Kind.Level, CpuHeavy = true },
         new() { Group = GroupCpu, Key = "GstRender.ShadowQuality", Label = "Shadow quality", Impact = "CPU + GPU", Kind = Bf6Kind.Level, CpuHeavy = true },
 
-        new() { Group = GroupGpu, Key = "GstRender.TextureQuality", Label = "Texture quality", Impact = "VRAM: Ultra fits in 16 GB at 3440×1440", Kind = Bf6Kind.Level },
+        new() { Group = GroupGpu, Key = "GstRender.TextureQuality", Label = "Texture quality", Impact = "VRAM: Ultra needs a card with about 16 GB", Kind = Bf6Kind.Level },
         new() { Group = GroupGpu, Key = "GstRender.TextureFiltering", Label = "Texture filtering", Impact = "GPU (almost free): sharper ground at an angle", Kind = Bf6Kind.Level },
         new() { Group = GroupGpu, Key = "GstRender.LightingQuality", Label = "Lighting", Impact = "GPU", Kind = Bf6Kind.Level },
         new() { Group = GroupGpu, Key = "GstRender.VolumetricQuality", Label = "Volumetrics", Impact = "GPU: fog, smoke and light shafts", Kind = Bf6Kind.Level },
@@ -100,7 +100,7 @@ public sealed class Bf6Config
         new() { Group = GroupSmooth, Key = "GstRender.NvidiaLowLatency", Label = "NVIDIA Reflex", Impact = "Lower input latency", Kind = Bf6Kind.Reflex },
         new() { Group = GroupSmooth, Key = "GstRender.FrameRateLimiterEnable", Label = "Frame rate limit", Impact = "Caps CPU work; steadier frame times", Kind = Bf6Kind.Toggle },
         new() { Group = GroupSmooth, Key = "GstRender.FrameRateLimit", Label = "Frame rate limit (fps)", Impact = "Refresh rate minus 3 keeps G-SYNC active", Kind = Bf6Kind.Number },
-        new() { Group = GroupSmooth, Key = "GstRender.NVIDIADynamicFrameGenerationEnabled", Label = "Dynamic frame generation", Impact = "Off: caused the round-2 stutter on this PC (bursts of fake frames)", Kind = Bf6Kind.Toggle },
+        new() { Group = GroupSmooth, Key = "GstRender.NVIDIADynamicFrameGenerationEnabled", Label = "Dynamic frame generation", Impact = "Off: can cause stutter (bursts of generated frames)", Kind = Bf6Kind.Toggle },
         new() { Group = GroupSmooth, Key = "GstRender.NVIDIAFrameGenerationEnabled", Label = "Frame generation", Impact = "Off: adds latency; not needed below the refresh rate", Kind = Bf6Kind.Toggle },
         new() { Group = GroupSmooth, Key = "GstRender.DRSEnabled", Label = "Dynamic resolution", Impact = "Off: the image would go soft whenever the CPU is busy", Kind = Bf6Kind.Toggle },
 
@@ -109,7 +109,7 @@ public sealed class Bf6Config
         new() { Group = GroupClarity, Key = "GstRender.WeaponDOF", Label = "Weapon depth of field", Impact = "Blurs the edges when aiming", Kind = Bf6Kind.Toggle },
         new() { Group = GroupClarity, Key = "GstRender.ChromaticAberration", Label = "Chromatic aberration", Impact = "Colour fringes at the screen edges", Kind = Bf6Kind.Toggle },
         new() { Group = GroupClarity, Key = "GstRender.FilmGrain", Label = "Film grain", Impact = "Noise over the image", Kind = Bf6Kind.Toggle },
-        new() { Group = GroupClarity, Key = "GstRender.Vignette", Label = "Vignette", Impact = "Darkens the corners (wide on 21:9)", Kind = Bf6Kind.Toggle },
+        new() { Group = GroupClarity, Key = "GstRender.Vignette", Label = "Vignette", Impact = "Darkens the corners", Kind = Bf6Kind.Toggle },
         new() { Group = GroupClarity, Key = "GstRender.LensDistortion", Label = "Lens distortion", Impact = "Bends the image edges", Kind = Bf6Kind.Toggle },
 
         new() { Group = GroupInput, Key = "GstInput.MouseRawInput", Label = "Raw mouse input", Impact = "No Windows mouse acceleration", Kind = Bf6Kind.Toggle },
@@ -149,7 +149,7 @@ public sealed class Bf6Config
     }
 
     /// <summary>
-    /// This PC: Threadripper PRO 3945WX (Zen 2) is the limit in 64-player BF6, the RTX 5080 ran at 20–40 %
+    /// Tuned on: Threadripper PRO 3945WX (Zen 2) is the limit in 64-player BF6, the RTX 5080 ran at 20–40 %
     /// at the 97 fps cap. So: CPU-heavy settings at Medium at most, frame generation off, and in
     /// Best experience the GPU's spare capacity goes into image quality (frame cap unchanged).
     /// </summary>
