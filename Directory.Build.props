@@ -11,7 +11,7 @@
     <Company>cyberjunky</Company>
     <Product>GameGuru</Product>
     <Description>Gaming optimizer and stutter finder</Description>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <!-- SHA-1 thumbprint of the release signing certificate. Setup and the updater accept nothing else. -->
     <SigningThumbprint Condition="'$(SigningThumbprint)' == ''">4D5FC3176145042797884B518B35C72B0B8B61FF</SigningThumbprint>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
